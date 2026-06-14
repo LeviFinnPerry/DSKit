@@ -34,8 +34,7 @@ def standardise_text(df, column):
         dataframe: copy of the dataframe with standardised text in the column
     """
     df_new = new_copy(df)
-    for row in df[column]:
-        row = row.strip().lower().replace(' ', '_')
+    df_new[column] = df_new[column].astype(str).str.strip().str.lower().str.replace(' ', '_')
     return df_new[column]
     
 def standardise_name(df, column):
@@ -75,7 +74,7 @@ def drop_high_missing(df, threshold=0.4):
         missing_pct = df[col].isnull().sum() / len(df)
         if missing_pct > threshold:
             df_new.drop(col, axis=1, inplace=True)
-    return df
+    return df_new
 
 def smart_impute(df):
     """Gets the median for numeric and mode for categorical
@@ -86,10 +85,10 @@ def smart_impute(df):
     """
     df_new = new_copy(df)
     for col in df.columns:
-        if df[col].isnumeric().all():
-            df_new[col].fillna(df[col].median(), inplace=True)
-        elif df[col].iscategorical().all():
-            df_new[col].fillna(df[col].mode()[0], inplace=True)
+        if pd.api.types.is_numeric_dtype(df[col]):
+            df_new[col] = df_new[col].fillna(df[col].median())
+        elif pd.api.types.is_string_dtype(df[col]):
+            df_new[col] = df_new[col].fillna(df[col].mode()[0])
     return df_new
 
 def standardise_columns(df):
@@ -133,30 +132,4 @@ def drop_duplicates_report(df, subset=None):
         df_new.drop_duplicates(inplace=True)
     after = len(df_new)
     print(f'Dropped {before - after} duplicates')
-    return df_new
-
-def cast_dtypes(df):
-    """Attempts to automatically set the dtypes depending on column structure
-    Args:
-        df (dataframe): dataframe.
-    Returns:
-        dataframe: dataframe with casted dtypes
-    """
-    df_new = new_copy(df)
-    for col in df.columns:        
-        if df[col].isnumeric().all():   # If the column is numeric, cast to numeric
-            df_new[col] = df_new[col].astype(float)
-        elif df[col].iscategorical().all(): # If the column is categorical, cast to category
-            df_new[col] = df_new[col].astype('category')
-        elif df[col].isdatetime().all(): # If the column is datetime, cast to datetime
-            df_new[col] = pd.to_datetime(df_new[col])
-        elif df[col].isstring().all():  # If the column is a string, cast to string
-            df_new[col] = df_new[col].astype(str)
-        elif df[col].isboolean().all():     # If the column is boolean, cast to boolean
-            df_new[col] = df_new[col].astype(bool)
-        elif df[col].dtype == 'object': # Else if the column is object, try to cast to numeric, if it fails, leave as object
-            try:
-                df_new[col] = pd.to_numeric(df_new[col])
-            except:
-                pass
     return df_new
